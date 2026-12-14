@@ -58,6 +58,8 @@ describe('trade price helpers', () => {
     expect(ids).toEqual(['Rise of the Abyssal', 'Hardcore Rise of the Abyssal', 'Standard'])
     expect(pickLeague(ids)).toBe('Rise of the Abyssal')
     expect(pickLeague(['Standard', 'Hardcore'])).toBe('Standard')
+    expect(pickLeague(ids, 'Standard')).toBe('Standard')
+    expect(pickLeague(ids, 'A League That Ended')).toBe('Rise of the Abyssal')
     expect(() => leagueIds({ result: [null, { realm: 'poe2' }] })).toThrow('The trade site sent unexpected league data')
   })
 

@@ -5,6 +5,11 @@ import { ItemParseError, parseItem, parseModLine } from './parse'
 const fixture = (name: string) => readFileSync(new URL(`./__fixtures__/${name}.txt`, import.meta.url), 'utf8')
 
 describe('parseItem', () => {
+  it.each(['Tower Shields', 'Crest Shields', 'Targes'])('puts %s in the off-hand slot (1.0 shield split)', (itemClass) => {
+    const item = parseItem(`Item Class: ${itemClass}\nRarity: Rare\nDoom Wall\nPainted Tower Shield\n--------\nItem Level: 80`)
+    expect(item.slot).toBe('offhand')
+  })
+
   it('parses a rare body armour with properties, requirements, runes and explicits', () => {
     const item = parseItem(fixture('rare-body-armour'))
 

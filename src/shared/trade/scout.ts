@@ -8,23 +8,11 @@ export const SCOUT_PAGE_SIZE = 250
 export const SCOUT_MAX_PAGES = 8
 
 const CATEGORIES: Partial<Record<string, string>> = {
-  Currency: 'currency',
-  Fragments: 'fragments',
-  Abyss: 'abyss',
-  UncutGems: 'uncutgems',
-  LineageSupportGems: 'lineagesupportgems',
-  Essences: 'essences',
   SoulCores: 'ultimatum',
   Idols: 'idol',
-  Runes: 'runes',
-  Ritual: 'ritual',
-  Expedition: 'expedition',
-  Delirium: 'delirium',
-  Breach: 'breach',
-  Verisium: 'verisium',
 }
 
-export const scoutCategory = (type: string): string | undefined => CATEGORIES[type]
+export const scoutCategory = (type: string): string => CATEGORIES[type] ?? type.toLowerCase()
 
 const leaguePath = (league: string) => `${SCOUT_API}/poe2/Leagues/${encodeURIComponent(league)}`
 

@@ -17,6 +17,7 @@ export const MARKET_TYPES = [
   'Delirium',
   'Breach',
   'Verisium',
+  'Forgemarks',
 ] as const
 
 export const MARKET_ORIGIN = 'https://www.poe-divine-mirror.com'

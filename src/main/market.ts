@@ -128,7 +128,6 @@ const scout: Source = {
   name: 'poe2scout',
   async fetch(league, type, cache) {
     const category = scoutCategory(type)
-    if (!category) throw new Error(`poe2scout has no ${type} category`)
     const first = await load(scoutCurrenciesUrl(league, category, 1), cache)
     const page = parseScoutPage(first.body)
     const more = await Promise.all(

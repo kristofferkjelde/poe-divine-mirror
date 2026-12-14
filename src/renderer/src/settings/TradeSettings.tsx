@@ -28,6 +28,7 @@ export function TradeSettings({ settings }: { settings: Settings }) {
 
 function LeagueSelect({ league }: { league: string | null }) {
   const options = use(loadLeagues())
+  const ended = league !== null && options.length > 0 && !options.includes(league)
   const known = league === null || options.includes(league) ? options : [league, ...options]
 
   return (
@@ -39,7 +40,7 @@ function LeagueSelect({ league }: { league: string | null }) {
       <option value="">Current league</option>
       {known.map((id) => (
         <option key={id} value={id}>
-          {id}
+          {ended && id === league ? `${id} (ended, using current league)` : id}
         </option>
       ))}
     </select>
