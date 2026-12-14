@@ -92,7 +92,7 @@ describe('parsePobXml', () => {
       '35% increased Attack Speed',
       '25% increased effect of Socketed Augment Items',
     ])
-    expect(spear.properties.find((property) => property.name === 'Attacks per Second')?.value).toBe('2.45')
+    expect(spear.properties.find((property) => property.name === 'Attacks per Second')?.value).toBe('2.30')
   })
 
   it('keeps armour values from the build', () => {

@@ -34,6 +34,6 @@ export class ReferenceData {
   constructor(private readonly site: TradeSite) {}
 
   async league(preferred: string | null): Promise<string> {
-    return preferred ?? pickLeague(await this.leagues())
+    return pickLeague(await this.leagues(), preferred)
   }
 }

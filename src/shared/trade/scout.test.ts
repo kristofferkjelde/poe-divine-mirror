@@ -19,7 +19,7 @@ const page = {
 describe('poe2scout prices', () => {
   it('asks for a whole currency category of the league', () => {
     expect(scoutCategory('SoulCores')).toBe('ultimatum')
-    expect(scoutCategory('Maps')).toBeUndefined()
+    expect(scoutCategory('Forgemarks')).toBe('forgemarks')
     expect(scoutCurrenciesUrl('Forbidden Rites', 'currency', 2)).toBe(
       'https://api.poe2scout.com/poe2/Leagues/Forbidden%20Rites/Currencies/ByCategory?category=currency&page=2&perPage=250&dataPoints=7&frequencyHours=1',
     )

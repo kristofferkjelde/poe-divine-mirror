@@ -9,7 +9,8 @@ for (const file of FILES) {
   const response = await fetch(`${SOURCE}/${file}.lua`)
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`)
   const lua = await response.text()
-  for (const [, name, body] of lua.matchAll(/itemBases\["([^"]+)"\] = \{([\s\S]*?)\n\}/g)) {
+  for (const [, key, body] of lua.matchAll(/itemBases\["([^"]+)"\] = \{([\s\S]*?)\n\}/g)) {
+    const name = /^\s*name = "([^"]+)"/m.exec(body)?.[1] ?? key
     const weapon = /weapon = \{([^}]*)\}/.exec(body)?.[1]
     if (!weapon) continue
     const field = (key) => Number(new RegExp(`\\b${key} = ([\\d.]+)`).exec(weapon)?.[1] ?? 0)

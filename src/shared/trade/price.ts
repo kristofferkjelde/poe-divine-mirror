@@ -132,7 +132,8 @@ export function parseListings(body: unknown): Listing[] {
   })
 }
 
-export function pickLeague(leagues: string[]): string {
+export function pickLeague(leagues: string[], preferred: string | null = null): string {
+  if (preferred !== null && leagues.includes(preferred)) return preferred
   return leagues.find((id) => !/standard|hardcore|^hc\b|ssf/i.test(id)) ?? leagues[0] ?? 'Standard'
 }
 
