@@ -3,7 +3,7 @@ import { join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const APP_SCHEME = 'app'
-const APP_HOST = 'renderer'
+export const APP_HOST = 'renderer'
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`
 
 const ROOT = resolve(__dirname, '../renderer')
