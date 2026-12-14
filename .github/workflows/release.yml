@@ -21,6 +21,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release view "$TAG" >/dev/null 2>&1 && gh release edit "$TAG" --prerelease || true
       - uses: actions/checkout@v7
+      - name: Check that the tag matches the app version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match the app version $VERSION in package.json. Publish the release as v$VERSION instead."
+            exit 1
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
