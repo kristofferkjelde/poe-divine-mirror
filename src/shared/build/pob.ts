@@ -156,32 +156,50 @@ function withBorrowedGear(sets: SetGear[], index: number): { gear: SetGear; borr
   return { gear, borrowed }
 }
 
-function equippedItems(xml: string, wanted?: string, stageGear: StageGear = {}): Pick<PobBuild, 'items' | 'itemSets' | 'itemSet' | 'borrowed'> {
+export interface GearSet {
+  id: string
+  title: string
+  gear: Map<GearSlot, string>
+}
+
+type EquippedItems = Pick<PobBuild, 'items' | 'itemSets' | 'itemSet' | 'borrowed'>
+
+const toItems = (gear: SetGear): PobItem[] =>
+  [...gear].map(([gearSlot, text]) => ({ gearSlot, item: parsePobItem(text, GEAR_SLOTS[gearSlot].slot) }))
+
+function equippedItems(xml: string, wanted?: string, stageGear: StageGear = {}): EquippedItems {
   const items = section(xml, 'Items')
   const byId = new Map(elements(items, 'Item').map(({ attrs, body }) => [attrs.id, decodeEntities(body.replace(/<[^>]*>/g, ''))]))
   const active = attributes(/<Items\b([^>]*)>/.exec(xml)?.[1] ?? '').activeItemSet ?? '1'
   const sets = elements(items, 'ItemSet')
-  const titles = sets.map(({ attrs }) => attrs.title?.trim() || `Set ${attrs.id}`)
-  const wantedIndex = sets.findIndex((entry) => entry.attrs.id === wanted)
-  const index = wantedIndex >= 0 ? wantedIndex : Math.max(sets.findIndex((entry) => entry.attrs.id === active), 0)
-  const setGear =
-    sets.length > 0
-      ? sets.map(({ attrs, body }) => new Map([...gearOfSet(body, byId), ...plannedGear(stageGear[attrs.id] ?? {}, byId)]))
-      : [gearOfSet(items, byId)]
-  const filled = setGear.map((_, at) => withBorrowedGear(setGear, at))
+  if (sets.length === 0) return { items: toItems(gearOfSet(items, byId)), itemSets: [], itemSet: undefined, borrowed: {} }
+  const gearSets = sets.map(({ attrs, body }) => ({
+    id: attrs.id,
+    title: attrs.title?.trim() || `Set ${attrs.id}`,
+    gear: new Map([...gearOfSet(body, byId), ...plannedGear(stageGear[attrs.id] ?? {}, byId)]),
+  }))
+  return chooseGearSet(gearSets, gearSets.some(({ id }) => id === wanted) ? wanted : active)
+}
+
+export function chooseGearSet(sets: GearSet[], wanted?: string): EquippedItems {
+  const index = Math.max(
+    sets.findIndex(({ id }) => id === wanted),
+    0,
+  )
+  const filled = sets.map((_, at) => withBorrowedGear(sets.map(({ gear }) => gear), at))
 
   const seen = new Map<string, string>()
-  const itemSets = sets.map(({ attrs }, at): ItemSet => {
+  const itemSets = sets.map(({ id, title }, at): ItemSet => {
     const gear = [...filled[at].gear].map(([slot, text]) => `${slot}=${text}`).sort().join('\n')
     const sameAs = seen.get(gear)
-    if (!sameAs) seen.set(gear, titles[at])
-    return sameAs ? { id: attrs.id, title: titles[at], sameAs } : { id: attrs.id, title: titles[at] }
+    if (!sameAs) seen.set(gear, title)
+    return sameAs ? { id, title, sameAs } : { id, title }
   })
 
   const chosen = filled[index]
-  const result: PobItem[] = [...chosen.gear].map(([gearSlot, text]) => ({ gearSlot, item: parsePobItem(text, GEAR_SLOTS[gearSlot].slot) }))
-  const borrowed = Object.fromEntries([...chosen.borrowed].map(([slot, from]) => [slot, titles[from]]))
-  return { items: result, itemSets, itemSet: sets[index]?.attrs.id, borrowed }
+  if (!chosen) return { items: [], itemSets, itemSet: undefined, borrowed: {} }
+  const borrowed = Object.fromEntries([...chosen.borrowed].map(([slot, from]) => [slot, sets[from].title]))
+  return { items: toItems(chosen.gear), itemSets, itemSet: sets[index].id, borrowed }
 }
 
 const RANGE = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g

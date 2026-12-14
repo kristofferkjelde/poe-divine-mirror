@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { addStages, BuildImportError, chooseItemSet, importBuild, refreshProfile, stagesFromFiles } from '../../main/buildImport'
+import { addStages, BuildImportError, chooseItemSet, importBuild, importBuildFiles, refreshProfile, stagesFromFiles } from '../../main/buildImport'
 import { compareItems } from '../compare/compare'
 import { parseItem } from '../item/parse'
 import { mobalyticsStages } from './mobalytics'
@@ -148,6 +148,55 @@ describe('stage gear', () => {
     expect(report[1]).toEqual({ file: 'Campaign Speedrun.build', error: expect.stringMatching(/"Campaign Speedrun" is not a gear stage.*Early Endgame/) })
     expect(Object.keys(profile.stageGear ?? {})).toEqual(['6'])
     expect(() => addStages(null, files(early))).toThrow(BuildImportError)
+  })
+})
+
+describe('importing a build from its .build files', () => {
+  const zip = new Uint8Array(readFileSync(new URL('./__fixtures__/infernalist-stages.zip', import.meta.url)))
+  const zipFile = { name: '1.0 ED Contagion Infernalist League Starter Level 1 to Endgame.zip', data: zip }
+
+  it('imports every stage of the Mobalytics zip and opens on the last one', () => {
+    const profile = importBuildFiles([zipFile])
+    expect(profile.name).toBe('1.0 ED Contagion Infernalist League Starter Level 1 to Endgame')
+    expect(profile.source).toBe('https://mobalytics.gg/poe-2/builds/edc-blackflame-infernalist-league-starter-to-endgame')
+    expect(profile.code).toBeUndefined()
+    expect(profile.itemSets?.map(({ title }) => title)).toEqual(['ACT 1', 'ACT 2', 'ACT 3', 'ACT 4-6', 'Endgame (LIVE BUILD)'])
+    expect(profile.itemSet).toBe('5')
+    expect(names(profile)).toMatchObject({ weapon: 'Rending Staff', helmet: 'Ancestral Tiara', belt: 'Darkness Enthroned' })
+    expect(profile.items.offhand).toBeUndefined()
+    expect(profile.borrowed).toEqual({})
+    expect(profile.focus).toMatchObject({ spell: true, minion: false })
+    expect(profile.defences).toContain('energyShield')
+    expect(profile.gearStats).toContain('+# to Level of all Chaos Spell Skills')
+    expect(isStoredProfile(profile)).toBe(true)
+  })
+
+  it('switches stages and keeps custom weights without a Path of Building code', () => {
+    const profile = { ...importBuildFiles([zipFile]), custom: { '+# to maximum Life': 3 } }
+    const act1 = chooseItemSet(profile, '1')
+    expect(act1.itemSet).toBe('1')
+    expect(names(act1)).toMatchObject({ weapon: 'Withered Wand', offhand: 'Rattling Sceptre', helmet: 'Twig Circlet' })
+    expect(act1.custom).toEqual({ '+# to maximum Life': 3 })
+    expect(act1.name).toBe(profile.name)
+    expect(refreshProfile({ ...act1, version: 1 }).items.helmet?.name).toBe('Twig Circlet')
+  })
+
+  it('takes newer .build files for the stages it already has', () => {
+    const profile = importBuildFiles([zipFile])
+    const helm = parsePlannerBuild(fixture('navira-early-endgame.build'), 'x.build').gear.helmet!
+    const { profile: updated, report } = addStages(profile, files({ title: 'Act 1', gear: { helmet: helm } }))
+    expect(report).toEqual([{ file: 'Act 1.build', stage: 'Act 1', items: 1 }])
+    expect(chooseItemSet(updated, '1').items.helmet?.name).toBe('Runeforged Sandsworn Tiara')
+  })
+
+  it('names the build after its .build files when there is no zip', () => {
+    const profile = importBuildFiles([{ name: 'early.build', data: new TextEncoder().encode(fixture('navira-early-endgame.build')) }])
+    expect(profile.itemSets).toEqual([{ id: '1', title: 'Early Endgame' }])
+    expect(profile.name).not.toBe('Imported build')
+  })
+
+  it('explains when no file has gear', () => {
+    expect(() => importBuildFiles([{ name: 'notes.build', data: new TextEncoder().encode('{"name":"x"}') }])).toThrow(/not a .build file/)
   })
 })
 

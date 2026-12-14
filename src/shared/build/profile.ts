@@ -82,7 +82,7 @@ export function profileFromPob(build: PobBuild, source: string): BuildProfile {
     importedAt: Date.now(),
     focus: { attack, spell, minion },
     defences,
-    lowLife: energyShield > life * 1.5,
+    lowLife: stats.Life !== undefined && energyShield > life * 1.5,
     gearStats: [...gearStats].sort(),
     items,
     itemSets: build.itemSets,

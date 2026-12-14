@@ -6,7 +6,7 @@ import type { BuildFile, OverlayApi, SettingsApi, SettingsState } from '../share
 import { isHotkeyAction, isTheme, isUiScale } from '../shared/settings'
 import { isExchangeTarget } from '../shared/trade/exchange'
 import { TRADE_ORIGIN } from '../shared/trade/price'
-import { addStages, chooseItemSet, importBuild, stagesFromFiles } from './buildImport'
+import { addStages, chooseItemSet, importBuild, importBuildFiles, stagesFromFiles } from './buildImport'
 import type { BuildStore } from './buildStore'
 import type { CharacterStore } from './characterStore'
 import type { GearStore } from './gearStore'
@@ -153,6 +153,15 @@ export function settingsHandlers({
         return { ok: true, state: state() }
       } catch (error) {
         return toResult(error, 'Could not read that build')
+      }
+    },
+    importBuildFiles: async (files) => {
+      if (!isBuildFiles(files)) return { ok: false, error: 'Choose the build zip or one or more .build files' }
+      try {
+        await builds.set(importBuildFiles(files))
+        return { ok: true, state: state() }
+      } catch (error) {
+        return toResult(error, 'Could not read those build files')
       }
     },
     addBuildStages: async (files) => {
