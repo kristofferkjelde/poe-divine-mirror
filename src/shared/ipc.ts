@@ -124,6 +124,7 @@ export interface SettingsApi {
   setLocked: (locked: boolean) => Promise<SettingsState>
   setRecording: (recording: boolean) => Promise<void>
   importBuild: (input: string) => Promise<SettingsResponse>
+  importBuildFiles: (files: BuildFile[]) => Promise<SettingsResponse>
   addBuildStages: (files: BuildFile[]) => Promise<AddStagesResponse>
   removeBuild: () => Promise<SettingsState>
   addCharacter: (name: string) => Promise<SettingsState>
@@ -180,6 +181,7 @@ const SETTINGS_METHODS: Record<keyof SettingsApi, true> = {
   setLocked: true,
   setRecording: true,
   importBuild: true,
+  importBuildFiles: true,
   addBuildStages: true,
   removeBuild: true,
   addCharacter: true,

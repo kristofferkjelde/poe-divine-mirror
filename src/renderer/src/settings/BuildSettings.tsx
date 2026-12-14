@@ -71,9 +71,7 @@ function StageFiles({ build }: { build: BuildProfile }) {
     input.value = ''
     if (files.length === 0) return
     setPending(true)
-    const response = await window.settings.addBuildStages(
-      await Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))),
-    )
+    const response = await window.settings.addBuildStages(await readFiles(files))
     setPending(false)
     setError(response.ok ? null : response.error)
     setReport(response.ok ? response.report : null)
@@ -86,8 +84,9 @@ function StageFiles({ build }: { build: BuildProfile }) {
         <span>
           Stage gear files
           <small>
-            Mobalytics often leaves a stage's gear out of the Path of Building code. On the build page, click Download
-            Build File and add the zip (or single .build files) here to compare against exactly those items.
+            {build.code
+              ? "Mobalytics often leaves a stage's gear out of the Path of Building code. On the build page, click Download Build File and add the zip (or single .build files) here to compare against exactly those items."
+              : 'Add newer .build files of this build to update the gear of their stages.'}
           </small>
         </span>
         <label className="hotkey-button" aria-disabled={pending}>
@@ -156,14 +155,34 @@ function describe(build: BuildProfile): string {
 
 const DEFENCE_LABELS = { armour: 'Armour', evasion: 'Evasion', energyShield: 'Energy Shield' } as const
 
+const readFiles = (files: File[]) =>
+  Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) })))
+
 function BuildImport({ onDone, canCancel }: { onDone: () => void; canCancel: boolean }) {
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [reading, setReading] = useState(false)
   const [error, submit, pending] = useActionState(async (_previous: string | null, form: FormData) => {
+    setFileError(null)
     const response = await window.settings.importBuild(String(form.get('build') ?? ''))
     if (!response.ok) return response.error
     setSettingsState(response.state)
     onDone()
     return null
   }, null)
+  const busy = pending || reading
+
+  const importFiles = async (input: HTMLInputElement) => {
+    const files = [...(input.files ?? [])]
+    input.value = ''
+    if (files.length === 0) return
+    setReading(true)
+    const response = await window.settings.importBuildFiles(await readFiles(files))
+    setReading(false)
+    if (!response.ok) return setFileError(response.error)
+    setFileError(null)
+    setSettingsState(response.state)
+    onDone()
+  }
 
   return (
     <form className="build-import" action={submit}>
@@ -172,20 +191,32 @@ function BuildImport({ onDone, canCancel }: { onDone: () => void; canCancel: boo
         rows={3}
         spellCheck={false}
         placeholder="Paste a Path of Building code, or a pobb.in, poe.ninja, Maxroll or Mobalytics link"
-        disabled={pending}
+        disabled={busy}
         required
       />
       <p className="settings-help">
-        On Mobalytics, open the build and click <strong>Copy Code</strong> next to Path of Building, then paste it here.
+        From Mobalytics: open the build, click <strong>Download Build File</strong>, then click{' '}
+        <strong>Import build file</strong> and pick the zip it saved.
       </p>
-      {error && <p className="hotkey-status">{error}</p>}
+      {(fileError ?? error) && <p className="hotkey-status">{fileError ?? error}</p>}
       <div className="settings-actions">
         {canCancel && (
-          <button type="button" className="settings-reset" onClick={onDone} disabled={pending}>
+          <button type="button" className="settings-reset" onClick={onDone} disabled={busy}>
             Cancel
           </button>
         )}
-        <button type="submit" className="hotkey-button" disabled={pending}>
+        <label className="hotkey-button" aria-disabled={busy}>
+          {reading ? 'Reading…' : 'Import build file'}
+          <input
+            type="file"
+            accept=".zip,.build"
+            multiple
+            hidden
+            disabled={busy}
+            onChange={(event) => void importFiles(event.currentTarget)}
+          />
+        </label>
+        <button type="submit" className="hotkey-button" disabled={busy}>
           {pending ? 'Importing…' : 'Import build'}
         </button>
       </div>

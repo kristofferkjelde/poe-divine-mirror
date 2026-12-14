@@ -254,7 +254,7 @@ describe('importBuild', () => {
   })
 
   it('explains what to do when Mobalytics has no code', async () => {
-    await expect(importBuild('https://mobalytics.gg/poe-2/builds/x', async () => '<html></html>')).rejects.toThrow(/Copy Code/)
+    await expect(importBuild('https://mobalytics.gg/poe-2/builds/x', async () => '<html></html>')).rejects.toThrow(/Download Build File/)
   })
 
   it('rejects junk and unsupported sites', async () => {
